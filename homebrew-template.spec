@@ -12,7 +12,7 @@
 %global __brp_mangle_shebangs %{nil}
 %global debug_package %{nil}
 
-%define homebrew_installer_commit 90fa3d5881cedc0d60c4a3cc5babdb867ef42e5a
+%define homebrew_installer_commit 1ab2a262b99a9ad41ad610719358647902ede66a
 %define build_timestamp %(date -u '+%%y%%m%%d%%H')
 
 Name:           homebrew
@@ -51,9 +51,13 @@ patch -p0 < homebrew-install.patch
 
 %build
 mkdir .linuxbrew
-env -i HOME=/home/linuxbrew PATH=/usr/bin:/bin:/usr/sbin:/sbin NONINTERACTIVE=1 \
-    HOMEBREW_BREW_LOCAL_GIT_REMOTE="${PWD}/brew.git" /bin/bash ./homebrew-install.sh
-chmod -R u=rwX,go=rX .linuxbrew
+env -i \
+    HOME=/home/linuxbrew \
+    PATH=/usr/bin:/bin:/usr/sbin:/sbin \
+    NONINTERACTIVE=1 \
+    HOMEBREW_BREW_LOCAL_GIT_REMOTE="${PWD}/brew.git" \
+    /bin/bash ./homebrew-install.sh --path="${PWD}/.linuxbrew"
+chmod -R a+rX,go-w .linuxbrew
 
 %install
 # main brew installation

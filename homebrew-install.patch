@@ -4,18 +4,34 @@ SPDX-License-Identifier: Apache-2.0
 
 --- homebrew-install.sh
 +++ homebrew-install.sh
-@@ -182,9 +182,8 @@
+@@ -179,7 +179,6 @@
+   fi
+ 
+   HOMEBREW_PREFIX_DEFAULT="/opt/homebrew"
+-  HOMEBREW_CACHE="${HOME}/Library/Caches/Homebrew"
+ 
+   STAT_PRINTF=("/usr/bin/stat" "-f")
+   PERMISSION_FORMAT="%A"
+@@ -202,7 +201,6 @@
    UNAME_MACHINE="$(uname -m)"
  
-   # On Linux, this script installs to /home/linuxbrew/.linuxbrew only
--  HOMEBREW_PREFIX="/home/linuxbrew/.linuxbrew"
-+  HOMEBREW_PREFIX="${PWD}/.linuxbrew"
-   HOMEBREW_REPOSITORY="${HOMEBREW_PREFIX}/Homebrew"
+   HOMEBREW_PREFIX_DEFAULT="/home/linuxbrew/.linuxbrew"
 -  HOMEBREW_CACHE="${HOME}/.cache/Homebrew"
  
    STAT_PRINTF=("/usr/bin/stat" "-c")
    PERMISSION_FORMAT="%a"
-@@ -826,27 +825,6 @@
+@@ -237,10 +235,6 @@
+     ;;
+   *) ;;
+ esac
+-(
+-  LC_ALL=C
+-  [[ "${#HOMEBREW_PREFIX}" -le "${#HOMEBREW_PREFIX_DEFAULT}" ]]
+-) || abort "The Homebrew prefix \"${HOMEBREW_PREFIX}\" is longer than the default prefix \"${HOMEBREW_PREFIX_DEFAULT}\"."
+ 
+ if [[ -n "${HOMEBREW_ON_MACOS-}" ]]
+ then
+@@ -889,29 +883,9 @@
  fi
  execute_sudo "${CHOWN[@]}" "-R" "${USER}:${GROUP}" "${HOMEBREW_REPOSITORY}"
  
@@ -25,7 +41,7 @@ SPDX-License-Identifier: Apache-2.0
 -fi
 -if exists_but_not_writable "${HOMEBREW_CACHE}"
 -then
--  execute_sudo "${CHMOD[@]}" "g+rwx" "${HOMEBREW_CACHE}"
+-  execute_sudo "${CHMOD[@]}" "u+rwx,${GROUP_CHMOD}" "${HOMEBREW_CACHE}"
 -fi
 -if file_not_owned "${HOMEBREW_CACHE}"
 -then
@@ -35,15 +51,18 @@ SPDX-License-Identifier: Apache-2.0
 -then
 -  execute_sudo "${CHGRP[@]}" "-R" "${GROUP}" "${HOMEBREW_CACHE}"
 -fi
+ if [[ "${GROUP_CHMOD}" == go-w ]]
+ then
+-  execute_sudo "${CHMOD[@]}" -R go-w "${HOMEBREW_PREFIX}" "${HOMEBREW_CACHE}"
+-fi
 -if [[ -d "${HOMEBREW_CACHE}" ]]
 -then
 -  execute "${TOUCH[@]}" "${HOMEBREW_CACHE}/.cleaned"
--fi
--
- if should_install_command_line_tools && version_ge "${macos_version}" "10.13"
- then
-   ohai "Searching online for the Command Line Tools"
-@@ -956,7 +934,8 @@
++  execute_sudo "${CHMOD[@]}" -R go-w "${HOMEBREW_PREFIX}"
+ fi
+ 
+ if should_install_command_line_tools
+@@ -1042,7 +1016,8 @@
    execute "${USABLE_GIT}" "-c" "init.defaultBranch=main" "init" "--quiet"
  
    # "git remote add" will fail if the remote is defined in the global config
@@ -53,7 +72,7 @@ SPDX-License-Identifier: Apache-2.0
    execute "${USABLE_GIT}" "config" "remote.origin.fetch" "+refs/heads/*:refs/remotes/origin/*"
    execute "${USABLE_GIT}" "config" "--bool" "fetch.prune" "true"
  
-@@ -977,6 +956,9 @@
+@@ -1071,6 +1046,9 @@
  
    execute "${USABLE_GIT}" "remote" "set-head" "origin" "--auto" >/dev/null
  
@@ -63,7 +82,7 @@ SPDX-License-Identifier: Apache-2.0
    LATEST_GIT_TAG="$("${USABLE_GIT}" -c "column.ui=never" tag --list --sort="-version:refname" | head -n1)"
    if [[ -z "${LATEST_GIT_TAG}" ]]
    then
-@@ -1029,8 +1011,6 @@
+@@ -1126,8 +1104,6 @@
      PATH_WARN=1
    fi
  
